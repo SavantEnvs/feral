@@ -1,11 +1,14 @@
-let vec = import('std/vec');
+let fs = import('std/fs');
 let str = import('std/str');
 let sys = import('std/sys');
+let vec = import('std/vec');
 let lang = import('std/lang');
 
 let findLibBase =
-`include_directories({includeDirs})
-find_library({self.varName.upper()}_LIBRARY {self.libName}{self.pathSuffixes}{self.required}{prefixPath})
+`if(NOT "{includeDirs}" MATCHES "")
+	include_directories({includeDirs})
+endif()
+find_library({self.varName.upper()}_LIBRARY $\\{WIN_LIB_PREFIX}{self.libName}{self.pathSuffixes}{self.required}{prefixPath})
 `;
 
 let findLibTest =
@@ -34,16 +37,16 @@ let new = fn(libName) { return FindLib(libName = libName); };
 let makeReqd in FindLib = fn() {
 	self.required = ' REQUIRED';
 	self.template += findLibTest;
-	return self;
+	return ref(self);
 };
 
-let setVarName in FindLib = fn(varName) { self.varName = varName; return self; };
+let setVarName in FindLib = fn(varName) { self.varName = varName; return ref(self); };
 
 let addPathSuffixes in FindLib = fn(pathSuffixes...) {
 	for pathSuffix in pathSuffixes.each() {
 		self.pathSuffixes += pathSuffix;
 	}
-	return self;
+	return ref(self);
 };
 
 let getName in FindLib = fn() {
@@ -57,10 +60,10 @@ let addExtPrefixes in FindLib = fn(extPrefixes) {
 	for extPrefix in extPrefixes.each() {
 		self.extPrefixes.push(extPrefix);
 	}
-	return self;
+	return ref(self);
 };
 
-let makeFeralLib in FindLib = fn() { self.feralLib = true; return self; };
+let makeFeralLib in FindLib = fn() { self.feralLib = true; return ref(self); };
 
 let gen in FindLib = fn() {
 	if self.varName == '' { self.varName = self.libName; }
@@ -68,14 +71,14 @@ let gen in FindLib = fn() {
 	let includeDirs = '';
 	let prefixPath = ' PATHS ';
 	for prefix in self.extPrefixes.each() {
-		includeDirs += prefix + '/include ';
-		prefixPath += prefix + '/lib ';
+		includeDirs += fs.pathFrom(prefix, 'include ');
+		prefixPath += fs.pathFrom(prefix, 'lib ');
 	}
 	if !self.extPrefixes.empty() {
 		includeDirs.pop();
 	}
 	if self.feralLib {
-		prefixPath += sys.installPrefix + '/lib/feral ';
+		prefixPath += fs.pathFrom(sys.installPrefix, 'lib', 'feral ');
 		self.libName = 'feral' + self.libName;
 	}
 	if prefixPath == ' PATHS ' {
