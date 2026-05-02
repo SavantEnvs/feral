@@ -1,9 +1,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <climits>
+#include <string>
 
 #include <fuzzer/FuzzedDataProvider.h>
-#include "String.hpp"
+#include "Utils.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
@@ -15,9 +16,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         return 0;
     }
     char delim = vec.at(0);
-    bool keep_delim = provider.ConsumeBool();
+    std::string delim_str(1, delim);
 
-    str::split(str, delim, keep_delim);
+    fer::stringDelim(str, delim_str);
 
     return 0;
 }
